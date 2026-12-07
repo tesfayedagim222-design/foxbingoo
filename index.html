@@ -1,0 +1,1323 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FOXBINGO</title>
+    <meta
+      name="description"
+      content="Responsive dark-mode multiplayer 75-ball Bingo web app with 45-second shared intermissions, deterministic 1–300 cartellas, live auto-caller, and wallet tracking."
+    />
+    <meta property="og:title" content="FOXBINGO" />
+    <meta
+      property="og:description"
+      content="Responsive dark-mode multiplayer 75-ball Bingo web app with 45-second shared intermissions, deterministic 1–300 cartellas, live auto-caller, and wallet tracking."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0b1120" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="FOXBINGO" />
+
+    <link rel="manifest" href="./manifest.json" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+    <link rel="icon" type="image/png" sizes="192x192" href="./pwa-192x192.png" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;600;700&family=Outfit:wght@600;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <div class="app-shell">
+      <!-- Top Header -->
+      <header class="top-header" role="banner">
+        <a href="#game" class="brand-wordmark" id="brandHomeBtn" aria-label="FOXBINGO Home">
+          FOXBINGO
+        </a>
+        <div class="header-spacer" aria-hidden="true"></div>
+        <div class="header-actions">
+          <button
+            type="button"
+            class="rules-pill-btn install-pill-btn hidden"
+            id="installAppBtn"
+            data-i18n="header.install"
+          >
+            Install
+          </button>
+          <button
+            type="button"
+            class="rules-pill-btn mute-pill-btn"
+            id="headerMuteBtn"
+            aria-pressed="false"
+            aria-label="Mute or unmute sound"
+            title="Sound On"
+          >
+            <span class="mute-icon" id="headerMuteIcon" aria-hidden="true">🔊</span>
+            <span class="mute-label" id="headerMuteLabel" data-i18n="header.soundOn">Sound</span>
+          </button>
+          <button
+            type="button"
+            class="rules-pill-btn"
+            id="openSettingsBtn"
+            aria-haspopup="dialog"
+            aria-controls="settingsModal"
+            data-i18n="header.settings"
+          >
+            Settings
+          </button>
+          <button
+            type="button"
+            class="rules-pill-btn"
+            id="openRulesBtn"
+            aria-haspopup="dialog"
+            aria-controls="rulesModal"
+            data-i18n="header.rules"
+          >
+            Rules
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Viewport -->
+      <main class="main-content" id="mainContent">
+        <div class="low-bw-skeleton" id="appLoadingSkeleton" role="status" aria-live="polite">
+          <span class="skeleton-dot" aria-hidden="true"></span>
+          <span class="skeleton-text" id="appLoadingSkeletonText" data-i18n="common.loadingSync">Syncing wallet &amp; live room...</span>
+        </div>
+
+        <!-- TAB 1: GAME (Front Lobby + Multiplayer Room) -->
+        <section class="tab-panel active" id="panel-game" aria-label="Game">
+          <!-- 1A. Front Lobby Screen -->
+          <div id="lobbyView" class="lobby-view">
+            <div class="lobby-hero">
+              <p class="hero-subtitle" data-i18n="lobby.welcome">Welcome to</p>
+              <h1 class="hero-title">FOXBINGO</h1>
+            </div>
+
+            <div class="lobby-grid">
+              <section class="stake-card" aria-labelledby="stakeCardHeading">
+                <div class="stake-card-header">
+                  <h2 id="stakeCardHeading" class="stake-heading" data-i18n="lobby.chooseStake">CHOOSE YOUR STAKE</h2>
+                  <div class="gold-underline" aria-hidden="true"></div>
+                </div>
+
+                <div class="stake-chips" role="radiogroup" aria-label="Select stake amount">
+                  <button
+                    type="button"
+                    class="stake-chip active"
+                    data-stake="10"
+                    role="radio"
+                    aria-checked="true"
+                  >
+                    <span class="stake-chip-value tabular">10</span>
+                    <span class="stake-chip-unit" data-i18n="lobby.credits">Credits</span>
+                  </button>
+                </div>
+
+                <button type="button" class="play-cta-btn" id="playCtaBtn">
+                  ▶ PLAY 10
+                </button>
+
+                <div class="wallet-readout">
+                  <span class="wallet-label" data-i18n="lobby.walletBalance">WALLET BALANCE</span>
+                  <span class="wallet-value tabular" id="lobbyWalletBalance">100</span>
+                </div>
+              </section>
+            </div>
+
+            <p class="responsible-gaming-footer" data-i18n="common.responsibleGamingNotice">
+              🔞 18+ Only · Play Responsibly. Set personal limits and enjoy FOXBINGO responsibly.
+            </p>
+          </div>
+
+          <!-- 1B. Shared Multiplayer Room View -->
+          <div id="roomView" class="room-view hidden" aria-live="polite">
+            <!-- Compact Room Topbar -->
+            <div class="room-header-stack">
+              <div class="room-action-bar">
+                <div class="room-action-left">
+                  <button type="button" class="room-pill-action" id="backToLobbyBtn" data-i18n="room.back">
+                    ← Back
+                  </button>
+                </div>
+                <div class="room-action-right">
+                  <span class="conn-status-pill is-local" id="roomConnectionPill">LOCAL MODE</span>
+                  <button
+                    type="button"
+                    class="room-pill-action is-patterns hidden"
+                    id="roomPatternsBtn"
+                    aria-haspopup="dialog"
+                    aria-controls="patternsModal"
+                    data-i18n="room.patterns"
+                  >
+                    Patterns
+                  </button>
+                  <button type="button" class="room-pill-action" id="refreshRoomBtn" data-i18n="room.refresh">
+                    ↻ Refresh
+                  </button>
+                </div>
+              </div>
+
+              <div class="room-stat-strip" id="roomStatStrip">
+                <div class="room-stat-box is-players">
+                  <span class="room-stat-label" data-i18n="room.players">PLAYERS</span>
+                  <span class="room-stat-value tabular" id="roomPlayersStat">0/300</span>
+                </div>
+                <div class="room-stat-box is-derash">
+                  <span class="room-stat-label" data-i18n="room.derash">DERASH</span>
+                  <span class="room-stat-value tabular" id="roomDerashStat">0 ETB</span>
+                </div>
+                <div class="room-stat-box is-wallet">
+                  <span class="room-stat-label" data-i18n="room.wallet">WALLET</span>
+                  <span class="room-stat-value tabular" id="roomWalletBadge">100</span>
+                </div>
+                <div class="room-stat-box is-stake">
+                  <span class="room-stat-label" data-i18n="room.stake">STAKE</span>
+                  <span class="room-stat-value tabular" id="roomStakeBadge">10</span>
+                </div>
+                <div class="room-stat-box is-timer" id="roomPhaseIndicator">
+                  <span class="room-stat-label" id="roomPhaseLabel" data-i18n="room.timer">TIMER</span>
+                  <span class="room-stat-timer tabular" id="roomTimerDisplay">00:45</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- PHASE 1: INTERMISSION (Cartella 1–300 Selection & Pinned Previews) -->
+            <div id="intermissionArena" class="intermission-arena">
+              <!-- PINNED TOP: Compact Mini Cartella Preview(s) for 1–3 locked/selected cartellas -->
+              <section class="pinned-cartella-preview-container card-surface" id="pinnedCartellaPreviewBar" aria-label="Cartella Selection Preview">
+                <div class="pinned-preview-header">
+                  <div class="pinned-preview-title-wrap">
+                    <span class="pinned-preview-title">
+                      <span data-i18n="room.selectedCartellasTitle">Selected Cartellas</span>
+                      <span class="pinned-preview-count tabular" id="lockedStripCount">0/3</span>
+                    </span>
+                    <span class="pinned-preview-hint" id="lockedStripHint" data-i18n="room.oneTapHint">
+                      Tap any open number below to lock (max 3) · Tap to unlock
+                    </span>
+                  </div>
+                  <div class="pinned-preview-actions">
+                    <button type="button" class="quick-topup-btn hidden" id="inlineTopUpBtn">
+                      + Deposit Funds
+                    </button>
+                    <span class="pinned-stake-badge tabular" id="pinnedStakeSummary">Stake: 10 ETB</span>
+                  </div>
+                </div>
+
+                <!-- Mini Cards Row: Displays 1 to 3 compact 5x5 boards side-by-side, or preview card / empty prompt -->
+                <div class="pinned-mini-cards-row" id="pinnedMiniCardsRow"></div>
+
+                <!-- Hidden compatibility hooks for existing script bindings -->
+                <div id="myLockedCartellasStrip" class="hidden" aria-hidden="true">
+                  <div id="lockedStripChips"></div>
+                </div>
+                <div class="hidden" id="compatPreviewHidden" aria-hidden="true">
+                  <span id="previewCartellaId">1</span>
+                  <p id="previewStatusText"></p>
+                  <div id="previewBingoGrid"></div>
+                  <button type="button" id="placeCartellaBtn"></button>
+                  <p id="lockedRoundNotice"></p>
+                </div>
+              </section>
+
+              <!-- Independently Scrollable 1–300 Cartella Grid -->
+              <section class="card-surface cartella-picker-section" aria-labelledby="pickerTitle">
+                <div class="picker-toolbar">
+                  <div class="picker-title-group">
+                    <h2 id="pickerTitle" class="section-title">Select Cartella (1–300)</h2>
+                    <span class="picker-subtitle">Scroll freely through all 300 cartella numbers</span>
+                  </div>
+                  <div class="picker-controls-row">
+                    <div class="search-input-wrap">
+                      <label for="cartellaSearchInput" class="sr-only">Search cartella number 1 to 300</label>
+                      <input
+                        type="number"
+                        id="cartellaSearchInput"
+                        min="1"
+                        max="300"
+                        inputmode="numeric"
+                        placeholder="Search # (1–300)..."
+                        class="search-input tabular"
+                      />
+                      <button type="button" class="clear-search-btn hidden" id="clearSearchBtn" aria-label="Clear search">
+                        Clear
+                      </button>
+                    </div>
+                    <button type="button" class="secondary-btn" id="randomPreviewBtn">
+                      🎲 Random
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Independent scroll wrap for 1–300 grid -->
+                <div class="cartella-grid-scroll-wrap" id="cartellaGridScrollWrap">
+                  <div
+                    class="cartella-number-grid"
+                    id="cartellaNumberGrid"
+                    role="grid"
+                    aria-label="Cartellas 1 to 300"
+                  ></div>
+                </div>
+
+                <div class="cartella-grid-legend">
+                  <span class="legend-item"><span class="legend-dot is-available"></span> Available</span>
+                  <span class="legend-item"><span class="legend-dot is-placed"></span> Your Card (Locked)</span>
+                  <span class="legend-item"><span class="legend-dot is-taken"></span> Taken</span>
+                </div>
+              </section>
+            </div>
+
+            <!-- PHASE 2: LIVE GAME ARENA (1–75 Master Board on left + Draw Area & Cartellas on right) -->
+            <div id="liveArena" class="live-arena hidden">
+              <div class="live-layout">
+                <!-- LEFT COLUMN: Full 1–75 Called Numbers Master Grid (B I N G O) -->
+                <aside class="live-master-col card-surface" aria-label="1 to 75 Called Numbers Master Board">
+                  <div class="master-board-header">
+                    <span class="master-board-title" data-i18n="room.masterBoard">Called 1–75</span>
+                    <span class="master-board-count tabular" id="masterCalledCount">0/75</span>
+                  </div>
+                  <div class="master-board" id="liveMasterBoard"></div>
+                </aside>
+
+                <!-- RIGHT COLUMN: Top Draw Area (Latest + Recent 5 Balls) + Player's Active Cartella(s) -->
+                <div class="live-play-col">
+                  <!-- Latest Ball + Recent 5 Balls + Auto-Caller -->
+                  <section class="card-surface caller-banner" aria-label="Live Bingo Caller">
+                    <div class="caller-top-row">
+                      <div class="latest-ball-wrap">
+                        <div class="bingo-ball-visual" id="latestBallVisual" aria-live="assertive">
+                          <span class="ball-letter" id="latestBallLetter">--</span>
+                          <span class="ball-number tabular" id="latestBallNumber">--</span>
+                        </div>
+                        <div class="caller-info">
+                          <span class="caller-kicker">Latest Drawn Ball</span>
+                          <h2 class="caller-headline tabular" id="latestBallLabel">Waiting for first ball</h2>
+                          <div class="caller-meta tabular">
+                            <span id="ballsDrawnCount">0 / 75 Drawn</span>
+                            <span aria-hidden="true">·</span>
+                            <span id="nextDrawCountdown">Next ball in 3.5s</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div class="auto-caller-badge">
+                        <span class="auto-caller-title">Auto Caller</span>
+                        <span class="auto-caller-sub tabular">3.5s</span>
+                      </div>
+                    </div>
+
+                    <div class="recent-balls-row" aria-label="Recently called balls">
+                      <span class="recent-balls-label" data-i18n="room.recentBalls">Recent</span>
+                      <div class="recent-balls-strip" id="recentCalledBallsStrip"></div>
+                    </div>
+                  </section>
+
+                  <!-- Player's Active 5x5 Cartella (or Watch Only card when no cartella locked) -->
+                  <section class="card-surface active-cartella-card" aria-labelledby="activeCartellaHeading">
+                    <div class="active-card-header" id="activeCardHeader">
+                      <div>
+                        <h3 id="activeCartellaHeading" class="section-title tabular">
+                          Your Cartella #<span id="liveCartellaId">--</span>
+                        </h3>
+                        <p class="section-sub" id="liveCardSubtitle">
+                          Tap numbers as they are called to mark your card.
+                        </p>
+                      </div>
+                      <button type="button" class="auto-daub-toggle" id="liveAutoDaubBtn" aria-pressed="false">
+                        Auto-Mark: Off
+                      </button>
+                    </div>
+
+                    <div class="live-card-tabs hidden" id="liveCardTabs" role="tablist" aria-label="Your active cartellas"></div>
+
+                    <div class="one-away-banner hidden" id="oneAwayBanner" role="status" aria-live="assertive">
+                      <span class="one-away-icon" aria-hidden="true">🔥</span>
+                      <span class="one-away-text" id="oneAwayBannerText">1 away from BINGO!</span>
+                    </div>
+
+                    <div id="spectatorBanner" class="watch-only-card hidden" role="status">
+                      <span class="watch-only-badge">WATCH ONLY</span>
+                      <h3 class="watch-only-title">Round in Progress</h3>
+                      <p class="watch-only-desc">
+                        Watch Only — Round in progress. You can lock a cartella during the next 45s intermission.
+                      </p>
+                    </div>
+
+                    <div class="live-boards-grid" id="liveBingoGrid" aria-label="Your active 5 by 5 Bingo cards"></div>
+
+                    <div class="claim-bar" id="liveClaimBar">
+                      <button type="button" class="claim-bingo-btn" id="claimBingoBtn">
+                        Claim BINGO
+                      </button>
+                    </div>
+                  </section>
+                </div>
+              </div>
+            </div>
+
+            <!-- Live Quick Reactions Bar (Available in Room) -->
+            <div class="quick-reaction-bar card-surface" id="quickReactionBar" aria-label="Quick room reactions">
+              <span class="reaction-bar-label">Cheer</span>
+              <div class="reaction-buttons-row">
+                <button type="button" class="reaction-btn" data-reaction="🔥" aria-label="Send fire reaction">🔥</button>
+                <button type="button" class="reaction-btn" data-reaction="🎉" aria-label="Send celebration reaction">🎉</button>
+                <button type="button" class="reaction-btn" data-reaction="👏" aria-label="Send applause reaction">👏</button>
+                <button type="button" class="reaction-btn" data-reaction="🍀" aria-label="Send lucky clover reaction">🍀</button>
+                <button type="button" class="reaction-btn is-phrase" data-reaction="Baga gammadde!">Baga gammadde!</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 2: SCORES -->
+        <section class="tab-panel" id="panel-scores" aria-label="Scores" hidden>
+          <div class="tab-container">
+            <div class="tab-page-header">
+              <h1 class="tab-title">Room Leaderboard</h1>
+              <p class="tab-desc">Top winners across recent FOXBINGO multiplayer rounds.</p>
+            </div>
+
+            <div class="stats-summary-grid" id="userScoreSummary"></div>
+
+            <section class="card-surface table-card" aria-label="Leaderboard table">
+              <div class="table-scroll">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>Rank</th>
+                      <th>Player</th>
+                      <th class="num-col">Wins</th>
+                      <th class="num-col">Best Streak</th>
+                      <th class="num-col">Total Won</th>
+                    </tr>
+                  </thead>
+                  <tbody id="scoresTableBody"></tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- TAB 3: HISTORY -->
+        <section class="tab-panel" id="panel-history" aria-label="History" hidden>
+          <div class="tab-container">
+            <div class="tab-page-header header-with-filters">
+              <div>
+                <h1 class="tab-title">Match History</h1>
+                <p class="tab-desc">Completed rounds, placed cartellas, and verified winners.</p>
+              </div>
+              <div class="segmented-filter" role="group" aria-label="Filter history">
+                <button type="button" class="filter-btn active" data-history-filter="all">All</button>
+                <button type="button" class="filter-btn" data-history-filter="wins">Wins</button>
+                <button type="button" class="filter-btn" data-history-filter="losses">Losses</button>
+              </div>
+            </div>
+
+            <div class="history-list" id="historyList"></div>
+
+            <section class="card-surface" id="historyLedgerCard" aria-labelledby="historyLedgerHeading">
+              <div class="players-header">
+                <h2 id="historyLedgerHeading" class="section-title">Transaction Ledger</h2>
+                <span class="section-sub">DEPOSIT, STAKE, DERASH_WIN &amp; WITHDRAW</span>
+              </div>
+              <ul class="ledger-list" id="historyLedgerList"></ul>
+            </section>
+          </div>
+        </section>
+
+        <!-- TAB 4: WALLET -->
+        <section class="tab-panel" id="panel-wallet" aria-label="Wallet" hidden>
+          <div class="tab-container wallet-tab-container">
+            <div class="tab-page-header">
+              <h1 class="tab-title" data-i18n="wallet.title">Wallet</h1>
+              <p class="tab-desc" data-i18n="wallet.desc">Deposit or withdraw ETB using Telebirr, CBE, CBE Birr, or Awash Bank.</p>
+            </div>
+
+            <!-- Clean 4-Tab Pill Switcher at Top of Wallet -->
+            <div class="wallet-subtabs-nav" role="tablist" aria-label="Wallet navigation">
+              <button type="button" class="wallet-subtab-pill active" data-wallet-subtab="overview" role="tab" aria-selected="true">
+                <span class="wsubtab-icon">💰</span> <span class="wsubtab-text">Wallet</span>
+              </button>
+              <button type="button" class="wallet-subtab-pill" data-wallet-subtab="deposit" role="tab" aria-selected="false">
+                <span class="wsubtab-icon">📥</span> <span class="wsubtab-text">Deposit</span>
+              </button>
+              <button type="button" class="wallet-subtab-pill" data-wallet-subtab="withdraw" role="tab" aria-selected="false">
+                <span class="wsubtab-icon">📤</span> <span class="wsubtab-text">Withdraw</span>
+              </button>
+              <button type="button" class="wallet-subtab-pill" data-wallet-subtab="history" role="tab" aria-selected="false">
+                <span class="wsubtab-icon">📜</span> <span class="wsubtab-text">History</span>
+              </button>
+            </div>
+
+            <!-- SUBPANEL 1: WALLET OVERVIEW -->
+            <div class="wallet-subpanel" id="walletSubpanelOverview">
+              <!-- Dual Balances Hero Card -->
+              <div class="wallet-hero-card card-surface">
+                <div class="wallet-dual-grid">
+                  <div class="wallet-balance-bucket is-play">
+                    <span class="wallet-card-kicker" data-i18n="wallet.playBalance">Play Balance</span>
+                    <div class="wallet-hero-amount tabular">
+                      <span id="walletPlayBalance">0</span> <span class="wallet-currency-tag">ETB</span>
+                    </div>
+                    <span class="wallet-card-sub" data-i18n="wallet.playSub">For playing games &amp; bonuses</span>
+                  </div>
+                  <div class="wallet-balance-bucket is-win">
+                    <span class="wallet-card-kicker" data-i18n="wallet.winBalance">Win Balance</span>
+                    <div class="wallet-hero-amount is-win tabular">
+                      <span id="walletWinBalance">0</span> <span class="wallet-currency-tag">ETB</span>
+                    </div>
+                    <span class="wallet-card-sub" data-i18n="wallet.winSub">Withdrawable winnings</span>
+                  </div>
+                </div>
+                <div class="wallet-hero-footer">
+                  <div class="wallet-pending-hold hidden tabular" id="walletPendingHoldBadge"></div>
+                  <div class="wallet-mode-shortcuts">
+                    <button type="button" class="wallet-shortcut-btn is-deposit" data-wallet-goto="deposit" data-i18n="wallet.depositShort">
+                      + Deposit
+                    </button>
+                    <button type="button" class="wallet-shortcut-btn is-withdraw" data-wallet-goto="withdraw" data-i18n="wallet.withdraw">
+                      Withdraw
+                    </button>
+                    <button type="button" class="wallet-shortcut-btn is-sos" id="walletSosBtn" title="Help / Support SOS">
+                      🆘 እርዳታ
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Account Summary / Status Card -->
+              <div class="card-surface wallet-account-summary-card">
+                <div class="section-header-row">
+                  <h2 class="section-title">Account Summary</h2>
+                  <span class="account-verified-badge" id="walletAccountBadge">Standard Player</span>
+                </div>
+                <div class="summary-details-list">
+                  <div class="summary-item">
+                    <span class="summary-label">Player ID:</span>
+                    <span class="summary-value tabular" id="walletSummaryPlayerId">--</span>
+                  </div>
+                  <div class="summary-item">
+                    <span class="summary-label">Withdrawable Balance:</span>
+                    <span class="summary-value is-win tabular" id="walletSummaryWithdrawable">0 ETB</span>
+                  </div>
+                  <div class="summary-item">
+                    <span class="summary-label">First Deposit Requirement:</span>
+                    <span class="summary-value" id="walletSummaryFirstDepositStatus">Checking...</span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Quick Recent Transactions Preview -->
+              <section class="card-surface wallet-quick-history-card" aria-labelledby="ledgerHeading">
+                <div class="section-header-row">
+                  <h2 id="ledgerHeading" class="section-title" data-i18n="wallet.recentTx">Recent Transactions</h2>
+                  <button type="button" class="view-all-history-link" data-wallet-goto="history">
+                    Full Ledger ›
+                  </button>
+                </div>
+                <ul class="ledger-list" id="walletLedgerList"></ul>
+              </section>
+            </div>
+
+            <!-- SUBPANEL 2 & 3: TRANSFER FLOW (DEPOSIT & WITHDRAW 2-STEP VIEWS) -->
+            <div class="wallet-subpanel hidden" id="walletSubpanelTransfer">
+              <div class="card-surface wallet-transfer-card">
+                <div class="transfer-card-header">
+                  <div>
+                    <h2 id="transferHeading" class="section-title" data-i18n="wallet.transferTitle">Deposit &amp; Withdraw</h2>
+                    <p class="section-sub" id="transferSubHeading" data-i18n="wallet.transferSub">Choose your transaction type and payment provider.</p>
+                  </div>
+
+                  <div class="transfer-mode-switch" role="group" aria-label="Wallet transaction mode">
+                    <button type="button" class="transfer-mode-btn active" data-transfer-mode="deposit" aria-pressed="true" data-i18n="wallet.deposit">
+                      Deposit
+                    </button>
+                    <button type="button" class="transfer-mode-btn" data-transfer-mode="withdraw" aria-pressed="false" data-i18n="wallet.withdraw">
+                      Withdraw
+                    </button>
+                  </div>
+                </div>
+
+                <!-- STEP 1: PAYMENT METHOD SELECTION -->
+                <div id="walletTransferMethodsView" class="transfer-methods-view" style="margin-top: 14px;">
+                  <span class="field-label" id="transferMethodsLabel" data-i18n="wallet.paymentMethod">Select Payment Method / Bank</span>
+                  <div class="payment-options-list" id="paymentOptionsList" role="radiogroup" aria-label="Payment providers"></div>
+                </div>
+
+                <!-- STEP 2: ACCOUNT DETAILS & SUBMISSION FORM -->
+                <div id="walletTransferFormView" class="transfer-form-view hidden" style="margin-top: 14px;">
+                  <div class="form-nav-row" style="margin-bottom: 12px;">
+                    <button type="button" class="secondary-btn transfer-back-btn" id="transferBackToMethodsBtn">
+                      ‹ Back to Payment Methods
+                    </button>
+                  </div>
+
+                  <div class="transfer-guide-box" id="transferMethodGuide"></div>
+
+                  <form id="walletTransferForm" class="transfer-form" novalidate style="margin-top: 14px;">
+                    <div class="form-field">
+                      <span class="field-label">Quick Amount (ETB)</span>
+                      <div class="amount-presets-row">
+                        <button type="button" class="preset-amount-btn tabular" data-transfer-amount="50">50</button>
+                        <button type="button" class="preset-amount-btn tabular active" data-transfer-amount="100">100</button>
+                        <button type="button" class="preset-amount-btn tabular" data-transfer-amount="250">250</button>
+                        <button type="button" class="preset-amount-btn tabular" data-transfer-amount="500">500</button>
+                        <button type="button" class="preset-amount-btn tabular" data-transfer-amount="1000">1,000</button>
+                      </div>
+                    </div>
+
+                    <div class="transfer-fields-grid">
+                      <div class="form-field">
+                        <label for="transferAmountInput" class="field-label">Amount (ETB)</label>
+                        <div class="input-with-unit">
+                          <input
+                            type="number"
+                            id="transferAmountInput"
+                            class="text-input tabular"
+                            min="50"
+                            max="10000"
+                            step="1"
+                            value="100"
+                            inputmode="numeric"
+                            placeholder="Min 50 ETB"
+                            required
+                          />
+                          <span class="input-unit-label">ETB</span>
+                        </div>
+                        <span class="wallet-limits-hint tabular" id="walletLimitsHint">Min 50 · Max 10,000 ETB</span>
+                      </div>
+
+                      <div class="form-field">
+                        <label for="transferAccountInput" class="field-label" id="transferAccountLabel">
+                          Telebirr Phone Number
+                        </label>
+                        <input
+                          type="text"
+                          id="transferAccountInput"
+                          class="text-input tabular"
+                          maxlength="24"
+                          placeholder="e.g. 0912345678"
+                          autocomplete="off"
+                          required
+                        />
+                      </div>
+                    </div>
+
+                    <div class="form-field">
+                      <label for="transferReferenceInput" class="field-label" id="transferReferenceLabel">
+                        Transaction Reference / Sender Name
+                      </label>
+                      <input
+                        type="text"
+                        id="transferReferenceInput"
+                        class="text-input"
+                        maxlength="40"
+                        placeholder="e.g. FT26120984 or Sender Name"
+                        autocomplete="off"
+                        required
+                      />
+                    </div>
+
+                    <button type="submit" class="transfer-submit-btn is-deposit" id="submitTransferBtn">
+                      Deposit 100 ETB via Telebirr
+                    </button>
+
+                    <!-- First Approved Deposit Lock Notice (shown on submit if rule active and not met) -->
+                    <div class="wallet-lock-banner hidden" id="withdrawDepositRequiredBanner" role="alert">
+                      <div class="wallet-lock-copy">
+                        <strong class="wallet-lock-title" id="withdrawLockTitle">First Approved Deposit Required</strong>
+                        <p class="wallet-lock-desc" id="withdrawLockDesc">Complete your first deposit and have it approved before submitting a withdrawal request.</p>
+                      </div>
+                      <button type="button" class="wallet-lock-cta-btn" id="withdrawGoDepositBtn" data-wallet-goto="deposit" data-i18n="wallet.makeDepositCta">
+                        Make a Deposit
+                      </button>
+                    </div>
+                  </form>
+                </div>
+              </div>
+            </div>
+
+            <!-- SUBPANEL 4: DEDICATED FULL-WIDTH HISTORY LEDGER -->
+            <div class="wallet-subpanel hidden" id="walletSubpanelHistory">
+              <!-- Pending Requests Card -->
+              <section class="card-surface hidden" id="walletPendingRequestsCard" aria-labelledby="walletRequestsHeading">
+                <div class="players-header">
+                  <h2 id="walletRequestsHeading" class="section-title" data-i18n="wallet.pendingRequests">Pending &amp; Recent Requests</h2>
+                </div>
+                <div class="admin-list" id="walletRequestsList"></div>
+              </section>
+
+              <!-- Dedicated Full-Width Transaction History Ledger -->
+              <section class="card-surface wallet-ledger-card" aria-labelledby="fullLedgerHeading">
+                <div class="players-header ledger-header-row">
+                  <div>
+                    <h2 id="fullLedgerHeading" class="section-title">Transaction Ledger</h2>
+                    <span class="section-sub">DEPOSITS, WITHDRAWALS, STAKES &amp; DERASH WINS</span>
+                  </div>
+                  <span class="tabular history-count-pill" id="walletHistoryCountPill">0 items</span>
+                </div>
+                <ul class="ledger-list" id="walletFullLedgerList"></ul>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 5: PROFILE -->
+        <section class="tab-panel" id="panel-profile" aria-label="Profile" hidden>
+          <div class="tab-container profile-container">
+            <div class="profile-streamlined-stack">
+              <!-- 1. USER IDENTITY CARD -->
+              <section class="card-surface user-identity-card" aria-label="User Identity">
+                <div class="user-identity-top">
+                  <div class="user-avatar-badge" id="profileAvatarPreview">Y</div>
+                  <div class="user-identity-meta">
+                    <div class="user-name-row">
+                      <h2 class="user-display-name" id="profileNameHeading">You</h2>
+                      <span class="user-tier-badge is-standard" id="profileTierBadge">Standard</span>
+                    </div>
+                    <div class="user-handle-row">
+                      <span class="user-handle" id="profileUsernameBadge">@username</span>
+                    </div>
+                    <div class="user-phone-status" id="profilePhoneStatus">
+                      <span class="phone-status-dot is-not-shared" id="profilePhoneDot"></span>
+                      <span class="phone-status-text" id="profilePhoneStatusText">Phone not shared</span>
+                    </div>
+                  </div>
+                </div>
+              </section>
+
+              <!-- 2. UNIQUE INVITATION LINK CARD -->
+              <section class="card-surface invitation-card" aria-labelledby="invitationHeading">
+                <div class="invitation-card-header">
+                  <div class="invitation-title-group">
+                    <h2 id="invitationHeading" class="section-title" data-i18n="profile.uniqueInvite">Unique Invitation Link</h2>
+                    <span class="invite-reward-badge tabular" id="profileInviteBonusBadge">+10 ETB / Friend</span>
+                  </div>
+                </div>
+
+                <div class="invitation-link-container">
+                  <input
+                    type="text"
+                    readonly
+                    class="text-input invitation-link-input tabular"
+                    id="profileReferralInput"
+                    value="https://t.me/FOXBINGO_bot?start=player"
+                    aria-label="Your referral link"
+                  />
+                  <button type="button" class="gold-copy-btn" id="copyReferralLinkBtn" data-i18n="profile.copy">
+                    COPY
+                  </button>
+                </div>
+
+                <div class="invitation-summary-bar">
+                  <span class="summary-icon" aria-hidden="true">👥</span>
+                  <span class="summary-text">
+                    <span data-i18n="profile.totalFriendsInvited">Total Friends Invited:</span>
+                    <strong class="tabular" id="profileTotalFriendsCount">0 Registered Users</strong>
+                  </span>
+                </div>
+              </section>
+
+              <!-- 3. COMPACT 2-COLUMN STATS & REGISTRATION DATE -->
+              <section class="card-surface profile-stats-card" aria-label="Player Statistics">
+                <div class="stats-two-col-grid">
+                  <div class="profile-stat-box">
+                    <span class="stat-box-label" data-i18n="profile.gamesPlayed">Games Played</span>
+                    <strong class="stat-box-val tabular" id="profileGamesPlayed">0</strong>
+                  </div>
+                  <div class="profile-stat-box is-wins">
+                    <span class="stat-box-label" data-i18n="profile.bingoWins">Bingo Wins</span>
+                    <strong class="stat-box-val tabular is-gold" id="profileBingoWins">0</strong>
+                  </div>
+                </div>
+
+                <div class="profile-registration-bar">
+                  <span class="reg-bar-icon" aria-hidden="true">📅</span>
+                  <span class="reg-bar-label" data-i18n="profile.registered">Registered:</span>
+                  <strong class="reg-bar-date tabular" id="profileRegistrationDate">--/--/----</strong>
+                </div>
+              </section>
+            </div>
+          </div>
+        </section>
+
+        <!-- TAB 6: SUPER ADMIN (Hidden & Restricted to Authorized Telegram Admin IDs) -->
+        <section class="tab-panel hidden" id="panel-admin" aria-label="Admin" hidden aria-hidden="true">
+          <div class="tab-container admin-panel-container">
+            <section class="card-surface admin-header-card">
+              <div class="admin-header-row">
+                <div>
+                  <div class="admin-kicker">SUPER ADMIN</div>
+                  <h1 class="tab-title">FOXBINGO Control Panel</h1>
+                  <p class="tab-desc tabular" id="adminIdentityBadge">Verifying admin session...</p>
+                </div>
+                <button type="button" class="secondary-btn admin-refresh-btn" id="adminRefreshBtn">
+                  ↻ Refresh
+                </button>
+              </div>
+              <div class="admin-summary-grid" id="adminSummaryGrid"></div>
+            </section>
+
+            <div class="admin-subtabs" role="tablist" aria-label="Admin panel sections">
+              <button type="button" class="admin-subtab-btn active" data-admin-subtab="requests" role="tab" aria-selected="true">
+                Requests
+              </button>
+              <button type="button" class="admin-subtab-btn" data-admin-subtab="promos" role="tab" aria-selected="false">
+                Promos
+              </button>
+              <button type="button" class="admin-subtab-btn" data-admin-subtab="players" role="tab" aria-selected="false">
+                Players
+              </button>
+              <button type="button" class="admin-subtab-btn" data-admin-subtab="settings" role="tab" aria-selected="false">
+                Settings
+              </button>
+              <button type="button" class="admin-subtab-btn" data-admin-subtab="stats" role="tab" aria-selected="false">
+                Stats
+              </button>
+              <button type="button" class="admin-subtab-btn" data-admin-subtab="history" role="tab" aria-selected="false">
+                History
+              </button>
+            </div>
+
+            <div class="admin-subpanel" id="adminSectionRequests" data-admin-section="requests">
+              <section class="card-surface admin-fraud-card hidden" id="adminFraudAlertsCard">
+                <div class="players-header">
+                  <h2 class="section-title">Security &amp; Fraud Alerts</h2>
+                </div>
+                <div class="admin-list" id="adminFraudAlertsList"></div>
+              </section>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Pending Deposits</h2>
+                </div>
+                <div class="admin-list" id="adminPendingDepositsList"></div>
+              </section>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Pending Withdrawals</h2>
+                </div>
+                <div class="admin-list" id="adminPendingWithdrawalsList"></div>
+              </section>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Pending Virtual Credit Requests</h2>
+                </div>
+                <div class="admin-list" id="adminPendingList"></div>
+              </section>
+            </div>
+
+            <div class="admin-subpanel hidden" id="adminSectionPromos" data-admin-section="promos" hidden>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Create Promo Code</h2>
+                </div>
+                <form id="adminPromoForm" class="admin-promo-form" novalidate>
+                  <div class="admin-promo-fields">
+                    <div class="form-field">
+                      <label for="adminPromoCodeInput" class="field-label">Code</label>
+                      <input type="text" id="adminPromoCodeInput" class="text-input tabular" maxlength="24" placeholder="e.g. FOX50" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPromoBonusInput" class="field-label">Bonus (ETB)</label>
+                      <input type="number" id="adminPromoBonusInput" class="text-input tabular" min="5" max="10000" value="50" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPromoMaxUsesInput" class="field-label">Max Uses</label>
+                      <input type="number" id="adminPromoMaxUsesInput" class="text-input tabular" min="1" max="10000" value="100" required />
+                    </div>
+                  </div>
+                  <button type="submit" class="secondary-btn" id="adminPromoCreateBtn">Save Promo Code</button>
+                </form>
+              </section>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Promo Codes</h2>
+                </div>
+                <div class="admin-list" id="adminPromoList"></div>
+              </section>
+            </div>
+
+            <div class="admin-subpanel hidden" id="adminSectionPlayers" data-admin-section="players" hidden>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Player Management</h2>
+                </div>
+                <div class="admin-list" id="adminPlayersList"></div>
+              </section>
+            </div>
+
+            <div class="admin-subpanel hidden" id="adminSectionSettings" data-admin-section="settings" hidden>
+              <section class="card-surface">
+                <div class="players-header">
+                  <div>
+                    <h2 class="section-title">Room Activity &amp; Transfer Limits</h2>
+                    <p class="section-sub">Control live bot cartella pacing, deposit bonus %, and min/max transfer limits.</p>
+                  </div>
+                </div>
+                <form id="adminSettingsForm" class="admin-settings-form" novalidate>
+                  <div class="admin-settings-grid">
+                    <div class="form-field">
+                      <label for="adminCfgBotTarget" class="field-label">Bot Cartellas / Round (0–250)</label>
+                      <input type="number" id="adminCfgBotTarget" class="text-input tabular" min="0" max="250" step="1" value="55" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgFirstDepositPct" class="field-label">First Deposit Bonus (%)</label>
+                      <input type="number" id="adminCfgFirstDepositPct" class="text-input tabular" min="0" max="200" step="1" value="10" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgMinDeposit" class="field-label">Min Deposit (ETB)</label>
+                      <input type="number" id="adminCfgMinDeposit" class="text-input tabular" min="1" max="100000" step="1" value="50" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgMaxDeposit" class="field-label">Max Deposit (ETB)</label>
+                      <input type="number" id="adminCfgMaxDeposit" class="text-input tabular" min="1" max="1000000" step="1" value="10000" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgMinWithdraw" class="field-label">Min Withdrawal (ETB)</label>
+                      <input type="number" id="adminCfgMinWithdraw" class="text-input tabular" min="1" max="100000" step="1" value="100" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgMaxWithdraw" class="field-label">Max Withdrawal (ETB)</label>
+                      <input type="number" id="adminCfgMaxWithdraw" class="text-input tabular" min="1" max="1000000" step="1" value="20000" required />
+                    </div>
+                    <label class="admin-toggle-row admin-settings-full" for="adminCfgRequireFirstDeposit">
+                      <div class="admin-toggle-copy">
+                        <span class="admin-toggle-title">Require First Approved Deposit for Withdrawals</span>
+                        <span class="admin-toggle-desc">When ON, players must have at least one Approved deposit before withdrawing Win Balance. Playing cartellas with Play Balance or Win Balance fallback is never blocked.</span>
+                      </div>
+                      <span class="admin-switch-wrap">
+                        <input type="checkbox" id="adminCfgRequireFirstDeposit" class="admin-switch-input" checked />
+                        <span class="admin-switch-track" aria-hidden="true"><span class="admin-switch-thumb"></span></span>
+                      </span>
+                    </label>
+                  </div>
+                  <button type="submit" class="secondary-btn" id="adminSettingsSaveBtn">Save Limits &amp; Room Settings</button>
+                </form>
+              </section>
+
+              <section class="card-surface">
+                <div class="players-header">
+                  <div>
+                    <h2 class="section-title">Bot Messages &amp; Links</h2>
+                    <p class="section-sub">Customize Telegram bot welcome/registration messages, bonuses, official channel, and support username.</p>
+                  </div>
+                </div>
+                <form id="adminBotMessagesForm" class="admin-settings-form" novalidate>
+                  <div class="admin-settings-grid">
+                    <div class="form-field">
+                      <label for="adminCfgRegBonus" class="field-label">Welcome Bonus (ETB)</label>
+                      <input type="number" id="adminCfgRegBonus" class="text-input tabular" min="0" max="5000" step="1" value="20" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgInviteBonus" class="field-label">Invite Bonus (ETB)</label>
+                      <input type="number" id="adminCfgInviteBonus" class="text-input tabular" min="0" max="5000" step="1" value="10" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgChannelUrl" class="field-label">Official Channel URL</label>
+                      <input type="url" id="adminCfgChannelUrl" class="text-input" placeholder="https://t.me/foxbingoofficial" maxlength="200" />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminCfgSupportUser" class="field-label">Customer Support @username</label>
+                      <input type="text" id="adminCfgSupportUser" class="text-input" placeholder="@foxbingosupport" maxlength="34" />
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminCfgWelcomeMsg" class="field-label">Welcome Message</label>
+                      <textarea id="adminCfgWelcomeMsg" class="text-input admin-textarea" rows="3" maxlength="1000" required></textarea>
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminCfgRegCompleteMsg" class="field-label">Registration Complete Message</label>
+                      <textarea id="adminCfgRegCompleteMsg" class="text-input admin-textarea" rows="3" maxlength="1000" required></textarea>
+                    </div>
+                  </div>
+                  <p class="field-hint">Placeholders: {welcomeBonus}, {inviteBonus}, and {name}.</p>
+                  <button type="submit" class="secondary-btn" id="adminBotMessagesSaveBtn">Save Bot Messages &amp; Links</button>
+                </form>
+              </section>
+
+              <section class="card-surface">
+                <div class="players-header">
+                  <div>
+                    <h2 class="section-title">Deposit Receiver Accounts &amp; Share Description</h2>
+                    <p class="section-sub">Update the account holder names, account numbers, and transfer instructions shown to players in Deposit, plus the invite share caption.</p>
+                  </div>
+                </div>
+                <form id="adminPaymentAccountsForm" class="admin-settings-form" novalidate>
+                  <div class="admin-settings-grid">
+                    <div class="form-field">
+                      <label for="adminPayTelebirrHolder" class="field-label">Telebirr Account Name</label>
+                      <input type="text" id="adminPayTelebirrHolder" class="text-input" maxlength="60" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPayTelebirrNumber" class="field-label">Telebirr Number</label>
+                      <input type="text" id="adminPayTelebirrNumber" class="text-input tabular" maxlength="40" required />
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminPayTelebirrInstructions" class="field-label">Telebirr Instructions</label>
+                      <input type="text" id="adminPayTelebirrInstructions" class="text-input" maxlength="260" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="adminPayCbeHolder" class="field-label">CBE Account Name</label>
+                      <input type="text" id="adminPayCbeHolder" class="text-input" maxlength="60" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPayCbeNumber" class="field-label">CBE Account Number</label>
+                      <input type="text" id="adminPayCbeNumber" class="text-input tabular" maxlength="40" required />
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminPayCbeInstructions" class="field-label">CBE Instructions</label>
+                      <input type="text" id="adminPayCbeInstructions" class="text-input" maxlength="260" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="adminPayCbeBirrHolder" class="field-label">CBE Birr Account Name</label>
+                      <input type="text" id="adminPayCbeBirrHolder" class="text-input" maxlength="60" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPayCbeBirrNumber" class="field-label">CBE Birr Number</label>
+                      <input type="text" id="adminPayCbeBirrNumber" class="text-input tabular" maxlength="40" required />
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminPayCbeBirrInstructions" class="field-label">CBE Birr Instructions</label>
+                      <input type="text" id="adminPayCbeBirrInstructions" class="text-input" maxlength="260" />
+                    </div>
+
+                    <div class="form-field">
+                      <label for="adminPayAwashHolder" class="field-label">Awash Bank Account Name</label>
+                      <input type="text" id="adminPayAwashHolder" class="text-input" maxlength="60" required />
+                    </div>
+                    <div class="form-field">
+                      <label for="adminPayAwashNumber" class="field-label">Awash Account Number</label>
+                      <input type="text" id="adminPayAwashNumber" class="text-input tabular" maxlength="40" required />
+                    </div>
+                    <div class="form-field admin-settings-full">
+                      <label for="adminPayAwashInstructions" class="field-label">Awash Instructions</label>
+                      <input type="text" id="adminPayAwashInstructions" class="text-input" maxlength="260" />
+                    </div>
+
+                    <div class="form-field admin-settings-full">
+                      <label for="adminCfgShareDesc" class="field-label">Bingo Invite Share Caption (Appears Above Referral Link)</label>
+                      <textarea id="adminCfgShareDesc" class="text-input admin-textarea" rows="3" maxlength="360" required></textarea>
+                    </div>
+                  </div>
+                  <button type="submit" class="secondary-btn" id="adminPaymentAccountsSaveBtn">Save Payment Accounts &amp; Share Caption</button>
+                </form>
+              </section>
+            </div>
+
+            <div class="admin-subpanel hidden" id="adminSectionStats" data-admin-section="stats" hidden>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Live Room &amp; Game Statistics</h2>
+                </div>
+                <div class="admin-stats-grid" id="adminStatsGrid"></div>
+              </section>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Recent Round Winners</h2>
+                </div>
+                <div class="admin-list" id="adminRecentWinnersList"></div>
+              </section>
+            </div>
+
+            <div class="admin-subpanel hidden" id="adminSectionHistory" data-admin-section="history" hidden>
+              <section class="card-surface">
+                <div class="players-header">
+                  <h2 class="section-title">Request Approval History</h2>
+                </div>
+                <div class="admin-list" id="adminHistoryList"></div>
+              </section>
+            </div>
+          </div>
+        </section>
+      </main>
+
+      <!-- Bottom Navigation Bar -->
+      <nav class="bottom-nav" id="bottomNav" aria-label="Primary Navigation">
+        <button type="button" class="bottom-nav-item active" data-tab="game" aria-current="page">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="3" />
+            <path d="M3 9h18M3 15h18M9 3v18M15 3v18" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.game">GAME</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-tab="scores">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.scores">SCORES</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-tab="history">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <polyline points="12 7 12 12 15 15" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.history">HISTORY</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-tab="wallet">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1" />
+            <path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.wallet">WALLET</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item" data-tab="profile">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="8" r="4" />
+            <path d="M20 21a8 8 0 1 0-16 0" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.profile">PROFILE</span>
+        </button>
+
+        <button type="button" class="bottom-nav-item is-admin-tab hidden" id="adminNavTabBtn" data-tab="admin" hidden aria-hidden="true">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+          <span class="nav-label" data-i18n="nav.admin">ADMIN</span>
+        </button>
+      </nav>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="settingsModalTitle" class="modal-title">Room &amp; Audio Settings</h2>
+          <button type="button" class="modal-close-btn" id="closeSettingsBtn" aria-label="Close settings">
+            Close
+          </button>
+        </div>
+        <div class="modal-body settings-body">
+          <div class="pref-row">
+            <div>
+              <div class="pref-title" data-i18n="profile.language">Language</div>
+              <div class="pref-desc">Choose display language for menus and game</div>
+            </div>
+            <div class="lang-switcher" id="languageSwitcher" role="group" aria-label="Select app language">
+              <button type="button" class="lang-btn active" data-lang="en" aria-pressed="true">English</button>
+              <button type="button" class="lang-btn" data-lang="om" aria-pressed="false">Afaan Oromoo</button>
+              <button type="button" class="lang-btn" data-lang="am" aria-pressed="false">አማርኛ</button>
+            </div>
+          </div>
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">Voice Callout</div>
+              <div class="pref-desc">Speak drawn balls aloud cleanly without overlapping</div>
+            </div>
+            <button type="button" class="toggle-switch active" id="settingsVoiceToggle" aria-pressed="true">
+              On
+            </button>
+          </div>
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">Caller &amp; Win Chimes</div>
+              <div class="pref-desc">Subtle synthesized tones on ball draws and wins</div>
+            </div>
+            <button type="button" class="toggle-switch active" id="settingsSoundToggle" aria-pressed="true">
+              On
+            </button>
+          </div>
+          <div class="pref-row">
+            <div>
+              <div class="pref-title">Auto-Mark &amp; Auto-Claim</div>
+              <div class="pref-desc">Automatically mark called numbers and claim BINGO when a line completes</div>
+            </div>
+            <button type="button" class="toggle-switch" id="settingsAutoDaubToggle" aria-pressed="false">
+              Off
+            </button>
+          </div>
+          <div class="pref-row hidden" id="settingsInstallRow">
+            <div>
+              <div class="pref-title">Install App</div>
+              <div class="pref-desc" id="settingsInstallDesc">Add FOXBINGO to your home screen for full-screen play</div>
+            </div>
+            <button type="button" class="rules-pill-btn install-pill-btn" id="settingsInstallBtn">
+              Install
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- iOS Install Guide Modal -->
+    <div class="modal-backdrop hidden" id="iosInstallModal" role="dialog" aria-modal="true" aria-labelledby="iosInstallTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="iosInstallTitle" class="modal-title">Install FOXBINGO</h2>
+          <button type="button" class="modal-close-btn" id="closeIosInstallBtn" aria-label="Close install guide">
+            Close
+          </button>
+        </div>
+        <div class="modal-body rules-body">
+          <div class="rule-step">
+            <span class="rule-num tabular">01</span>
+            <div>
+              <h3>Tap Safari Share</h3>
+              <p>Tap the Share icon in your iPhone or iPad Safari toolbar.</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="rule-num tabular">02</span>
+            <div>
+              <h3>Add to Home Screen</h3>
+              <p>Scroll down and select Add to Home Screen to launch FOXBINGO in full-screen standalone mode.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Eligible Patterns Popover Modal -->
+    <div class="modal-backdrop hidden" id="patternsModal" role="dialog" aria-modal="true" aria-labelledby="patternsModalTitle">
+      <div class="modal-card patterns-modal-card">
+        <div class="modal-header">
+          <h2 id="patternsModalTitle" class="modal-title">Winning Patterns</h2>
+          <button type="button" class="modal-close-btn" id="closePatternsModalBtn" aria-label="Close winning patterns">
+            Close
+          </button>
+        </div>
+        <div class="modal-body patterns-modal-body">
+          <p class="patterns-modal-sub">All 5 patterns active automatically (Center ★ FREE) — first completed pattern wins:</p>
+          <div class="pattern-shapes-strip is-compact" id="patternsModalShapesStrip" aria-label="Eligible winning pattern shapes"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Rules Modal -->
+    <div class="modal-backdrop hidden" id="rulesModal" role="dialog" aria-modal="true" aria-labelledby="rulesModalTitle">
+      <div class="modal-card">
+        <div class="modal-header">
+          <h2 id="rulesModalTitle" class="modal-title" data-i18n="rules.title">FOXBINGO Rules &amp; Support</h2>
+          <button type="button" class="modal-close-btn" id="closeRulesBtn" aria-label="Close rules" data-i18n="common.close">
+            Close
+          </button>
+        </div>
+        <div class="modal-body rules-body">
+          <div class="rule-step">
+            <span class="rule-num tabular">01</span>
+            <div>
+              <h3 data-i18n="rules.step1Title">Room Cycle (45s &amp; 3.5s)</h3>
+              <p data-i18n="rules.step1Desc">Pick a stake (10 Credits) in the lobby and tap PLAY. Lock any Cartella from 1–300 during the shared 45-second intermission. At 00:00, the automated caller draws balls from 1–75 every 3.5 seconds across B (1–15), I (16–30), N (31–45 + ★), G (46–60), and O (61–75).</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="rule-num tabular">02</span>
+            <div class="rule-step-content">
+              <h3 data-i18n="rules.step2Title">Official Winning Patterns (★ FREE)</h3>
+              <p data-i18n="rules.step2Desc">Complete any of these 5 patterns on called numbers — the center star (★) counts as FREE automatically:</p>
+              <div class="pattern-shapes-strip is-compact" id="rulesPatternShapesStrip" aria-label="Visual guide to the 5 official winning patterns"></div>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="rule-num tabular">03</span>
+            <div>
+              <h3 data-i18n="rules.step3Title">Fair Play &amp; Derash Prize Pool</h3>
+              <p data-i18n="rules.step3Desc">Up to 300 players can compete per round. The dynamic DERASH prize pool equals 80% of all placed stakes (20% house fee), with a guaranteed winner every round.</p>
+            </div>
+          </div>
+          <div class="rule-step">
+            <span class="rule-num tabular">04</span>
+            <div>
+              <h3 data-i18n="rules.step4Title">Marking &amp; BINGO Claim</h3>
+              <p data-i18n="rules.step4Desc">Tap called numbers manually or toggle Auto-Mark On to daub automatically and submit a verified BINGO claim the instant a winning pattern completes.</p>
+            </div>
+          </div>
+          <div class="rule-step" id="rulesSupportStep">
+            <span class="rule-num tabular">05</span>
+            <div class="rule-step-content">
+              <h3 data-i18n="rules.step5Title">Help &amp; Support</h3>
+              <p data-i18n="rules.step5Desc">Need help with deposits, withdrawals, promo codes, or account sync? Reach our official Telegram support desk anytime.</p>
+              <a
+                href="https://t.me/FOXBINGO_bot"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="rules-support-link"
+                id="rulesSupportLink"
+                data-i18n="rules.supportCta"
+              >
+                Contact FOXBINGO Support →
+              </a>
+            </div>
+          </div>
+          <div class="rule-step" id="rulesAgentStep">
+            <span class="rule-num tabular">06</span>
+            <div>
+              <h3 data-i18n="rules.step6Title">FOXBINGO Agent Program</h3>
+              <p data-i18n="rules.step6Desc">Become an authorized local Agent to onboard players with your referral link, assist community deposits/withdrawals, and earn commission rewards. Contact Support to apply.</p>
+            </div>
+          </div>
+          <div class="rule-step is-responsible-step" id="rulesResponsibleStep">
+            <span class="rule-num tabular">07</span>
+            <div>
+              <h3 data-i18n="rules.step7Title">18+ Only &amp; Responsible Gaming</h3>
+              <p data-i18n="rules.step7Desc">FOXBINGO is strictly for adults aged 18+. Play responsibly within your personal budget, take regular breaks, and never chase losses.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Non-blocking Floating Winner Announcement Toast -->
+    <div
+      class="winner-toast-overlay hidden"
+      id="winnerToastOverlay"
+      role="status"
+      aria-live="polite"
+      aria-atomic="true"
+    >
+      <div class="winner-toast-card">
+        <div class="winner-toast-trophy" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+            <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+            <path d="M4 22h16" />
+            <path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22" />
+            <path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22" />
+            <path d="M18 2H6v7a6 6 0 0 0 12 0V2Z" />
+          </svg>
+        </div>
+        <div class="winner-toast-body">
+          <div class="winner-toast-kicker" id="winnerKicker">BINGO VERIFIED</div>
+          <div class="winner-toast-title" id="winnerModalTitle">Player Won!</div>
+          <div class="winner-toast-meta tabular" id="winnerSubtitle">Cartella #42 · Single Line</div>
+        </div>
+        <div class="winner-toast-prize tabular" id="winnerPrizeValue">+0 ETB</div>
+        <button type="button" class="winner-toast-close" id="closeWinnerToastBtn" aria-label="Dismiss winner announcement">
+          &times;
+        </button>
+      </div>
+    </div>
+
+    <!-- Floating Quick Reaction Stage (non-blocking) -->
+    <div class="reaction-stage" id="reactionStage" aria-hidden="true"></div>
+
+    <!-- Offline Connectivity Indicator -->
+    <div class="offline-banner hidden" id="offlineBanner" role="status" aria-live="polite">
+      <span class="offline-dot" aria-hidden="true"></span>
+      <span>Offline Mode — Cached app active</span>
+    </div>
+
+    <!-- Non-blocking Toast Feedback -->
+    <div class="toast-region" id="toastRegion" aria-live="polite" aria-atomic="true"></div>
+
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>

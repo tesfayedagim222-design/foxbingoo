@@ -1,0 +1,33 @@
+{
+  "id": "./",
+  "name": "FOXBINGO",
+  "short_name": "FOXBINGO",
+  "description": "Responsive dark-mode multiplayer 75-ball Bingo web app with 45-second shared intermissions, deterministic 1–300 cartellas, live auto-caller, auto-mark, and wallet ledger.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "theme_color": "#0b1120",
+  "background_color": "#0b1120",
+  "categories": ["games", "entertainment"],
+  "icons": [
+    {
+      "src": "./pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}
